@@ -71,14 +71,15 @@ For a **fixed URL** that never changes across restarts, create a Cloudflare Name
    ```
 4. When the OAuth consent page opens, enter the **`AUTH_SECRET`** shown by `npm run status` (or startup logs) and approve.
 
-### 5. Install the Antigravity Skills (`gemini-collab` & `/relay`, optional)
+### 5. Install the Antigravity Skills (`gemini-collab`, `/relay`, `/gemini`, optional)
 
-Copy the bundled skills so you can run `/relay`, `/relay <task>`, `/relay review`, `/relay apply`, or ask Antigravity.app to *"collaborate with Gemini"*:
+Copy the bundled skills so you can run `/relay` or `/gemini` (both share the same workflow: `<task>`, `review`, `apply`, or clipboard relay):
 
 ```bash
-mkdir -p ~/.agents/skills/gemini-collab ~/.agents/skills/relay
+mkdir -p ~/.agents/skills/gemini-collab ~/.agents/skills/relay ~/.agents/skills/gemini
 cp skill/gemini-collab/SKILL.md ~/.agents/skills/gemini-collab/SKILL.md
 cp skill/relay/SKILL.md ~/.agents/skills/relay/SKILL.md
+cp skill/gemini/SKILL.md ~/.agents/skills/gemini/SKILL.md
 ```
 
 ## Security Notes
