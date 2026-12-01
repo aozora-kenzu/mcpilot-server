@@ -131,6 +131,7 @@ async function handleJsonRpcMessage(msg) {
     if (method === 'tools/call') {
       const toolName = params?.name;
       const toolArgs = params?.arguments || {};
+      console.log(`[mcp] tools/call ${toolName}`);
       const tool = TOOL_MAP.get(toolName);
       if (!tool) {
         return {
@@ -171,6 +172,11 @@ async function handleJsonRpcMessage(msg) {
 }
 
 const server = http.createServer(async (req, res) => {
+  const reqStart = Date.now();
+  res.on('finish', () => {
+    const ms = Date.now() - reqStart;
+    console.log(`[http] ${req.method} ${req.url} -> ${res.statusCode} (${ms}ms)`);
+  });
   try {
     const baseUrl = getBaseUrl(req);
     const url = new URL(req.url || '/', baseUrl);
