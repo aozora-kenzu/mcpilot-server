@@ -26,7 +26,7 @@
 手順を手動で打つのが面倒な場合は、Antigravity に以下をそのまま貼るだけで導入できます：
 
 ```text
-<このリポジトリのURL> をクローンして、.env の ALLOWED_ROOTS を自分のプロジェクト親フォルダに設定し、skill 配下の /gemini・/relay・gemini-collab スキルを ~/.agents/skills/ にコピーして、常駐デーモンを起動（macOS なら npm run daemon:install）してください。最後に通常ブラウザで https://gemini.google.com/customize/connectors を開き、貼り付ける Public MCP URL と AUTH_SECRET を教えてください。
+https://github.com/tamekuniz/antigravity-gemini-mcp をクローンして、.env の ALLOWED_ROOTS を自分のプロジェクト親フォルダに設定し、skill 配下の /gemini・/relay・gemini-collab スキルを ~/.agents/skills/ にコピーして、常駐デーモンを起動（macOS なら npm run daemon:install）してください。最後に通常ブラウザで https://gemini.google.com/customize/connectors を開き、貼り付ける Public MCP URL と AUTH_SECRET を教えてください。
 ```
 
 ### 事前準備
@@ -40,7 +40,7 @@
 ### Step 1. クローンと設定
 
 ```bash
-git clone <このリポジトリのURL> antigravity-gemini-mcp
+git clone https://github.com/tamekuniz/antigravity-gemini-mcp.git
 cd antigravity-gemini-mcp
 cp .env.example .env
 ```

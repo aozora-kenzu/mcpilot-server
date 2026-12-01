@@ -36,7 +36,7 @@ A zero-dependency local **Model Context Protocol (MCP)** server (Streamable HTTP
 Paste this prompt into Antigravity (or your coding agent):
 
 ```text
-Clone <this-repo-url> into my projects folder, configure .env with ALLOWED_ROOTS set to my projects parent directory, install the skills (/gemini, /relay, gemini-collab) into ~/.agents/skills/, start the daemon (`npm run daemon:install` on macOS or `npm run tunnel`), and open https://gemini.google.com/customize/connectors in my regular browser while showing me the Public MCP URL and AUTH_SECRET to paste.
+Clone https://github.com/tamekuniz/antigravity-gemini-mcp into my projects folder, configure .env with ALLOWED_ROOTS set to my projects parent directory, install the skills (/gemini, /relay, gemini-collab) into ~/.agents/skills/, start the daemon (`npm run daemon:install` on macOS or `npm run tunnel`), and open https://gemini.google.com/customize/connectors in my regular browser while showing me the Public MCP URL and AUTH_SECRET to paste.
 ```
 
 ### Prerequisites
@@ -47,7 +47,7 @@ Clone <this-repo-url> into my projects folder, configure .env with ALLOWED_ROOTS
 ### 1. Clone & Configure
 
 ```bash
-git clone <your-repo-url> antigravity-gemini-mcp
+git clone https://github.com/tamekuniz/antigravity-gemini-mcp.git
 cd antigravity-gemini-mcp
 cp .env.example .env
 ```
