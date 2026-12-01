@@ -57,25 +57,31 @@ elif [ -n "${CLOUDFLARED_TUNNEL_NAME:-}" ]; then
   fi
   cloudflared tunnel --no-autoupdate run "$CLOUDFLARED_TUNNEL_NAME" >>"$TUNNEL_LOG" 2>&1 &
   TUNNEL_PID=$!
-# Mode 3: Quick Tunnel (zero config, auto-captures trycloudflare.com URL)
+# Mode 3: Quick Tunnel (zero config, auto-retries on transient errors and captures trycloudflare.com URL)
 else
   rm -f "$URL_FILE"
-  : > "$TUNNEL_LOG"
-  cloudflared tunnel --no-autoupdate --url "http://${HOST}:${PORT}" >>"$TUNNEL_LOG" 2>&1 &
-  TUNNEL_PID=$!
-
-  # Extract generated URL in background
   (
-    for _ in $(seq 1 60); do
-      FOUND_URL="$(grep -Eo 'https://[a-zA-Z0-9-]+\.trycloudflare\.com' "$TUNNEL_LOG" | head -n 1 || true)"
-      if [ -n "$FOUND_URL" ]; then
-        echo "${FOUND_URL}/mcp" > "$URL_FILE"
-        echo "[daemon] Public MCP URL: ${FOUND_URL}/mcp"
-        break
-      fi
-      sleep 0.5
+    while true; do
+      : > "$TUNNEL_LOG"
+      cloudflared tunnel --no-autoupdate --url "http://${HOST}:${PORT}" >>"$TUNNEL_LOG" 2>&1 &
+      CF_PID=$!
+      for _ in $(seq 1 40); do
+        FOUND_URL="$(grep -Eo 'https://[a-zA-Z0-9-]+\.trycloudflare\.com' "$TUNNEL_LOG" | head -n 1 || true)"
+        if [ -n "$FOUND_URL" ]; then
+          echo "${FOUND_URL}/mcp" > "$URL_FILE"
+          echo "[daemon] Public MCP URL: ${FOUND_URL}/mcp"
+          break
+        fi
+        if ! kill -0 "$CF_PID" 2>/dev/null; then
+          break
+        fi
+        sleep 0.5
+      done
+      wait "$CF_PID" || true
+      sleep 5
     done
   ) &
+  TUNNEL_PID=$!
 fi
 
 wait "$SERVER_PID"

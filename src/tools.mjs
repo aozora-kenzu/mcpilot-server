@@ -335,6 +335,136 @@ async function toolWritePlanFile(args) {
   });
 }
 
+function extractUserRequest(rawContent) {
+  const text = String(rawContent || '');
+  const match = text.match(/<USER_REQUEST>\s*([\s\S]*?)\s*<\/USER_REQUEST>/);
+  return (match ? match[1] : text).trim();
+}
+
+function parseTranscriptTurns(transcriptPath) {
+  const raw = fs.readFileSync(transcriptPath, 'utf8');
+  const turns = [];
+  for (const line of raw.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    let entry;
+    try {
+      entry = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (entry.type === 'USER_INPUT' && entry.content) {
+      const text = extractUserRequest(entry.content);
+      if (text) {
+        turns.push({
+          role: 'user',
+          created_at: entry.created_at || null,
+          text,
+        });
+      }
+    } else if (entry.type === 'PLANNER_RESPONSE' && typeof entry.content === 'string') {
+      const text = entry.content.trim();
+      if (text) {
+        turns.push({
+          role: 'assistant',
+          created_at: entry.created_at || null,
+          text,
+        });
+      }
+    }
+  }
+  return turns;
+}
+
+function getAntigravitySessionEntries() {
+  if (!config.allowAntigravitySessions) {
+    throw new Error('Reading Antigravity sessions is disabled (ALLOW_ANTIGRAVITY_SESSIONS=false)');
+  }
+  const brainDir = config.antigravityBrainDir;
+  if (!fs.existsSync(brainDir)) {
+    return [];
+  }
+  const dirs = fs.readdirSync(brainDir, { withFileTypes: true });
+  const sessions = [];
+  for (const d of dirs) {
+    if (!d.isDirectory() || !/^[a-zA-Z0-9_-]+$/.test(d.name)) continue;
+    const transcriptPath = path.join(brainDir, d.name, '.system_generated', 'logs', 'transcript.jsonl');
+    if (!fs.existsSync(transcriptPath)) continue;
+    try {
+      const stat = fs.statSync(transcriptPath);
+      sessions.push({
+        conversation_id: d.name,
+        transcript_path: transcriptPath,
+        updated_at: stat.mtime.toISOString(),
+        mtime_ms: stat.mtimeMs,
+      });
+    } catch {
+      // skip unreadable entries
+    }
+  }
+  sessions.sort((a, b) => b.mtime_ms - a.mtime_ms);
+  return sessions;
+}
+
+async function toolListAntigravitySessions(args) {
+  const limit = Math.min(Math.max(Number(args.limit ?? 10), 1), 30);
+  const entries = getAntigravitySessionEntries().slice(0, limit);
+  const sessions = entries.map((e) => {
+    let turns = [];
+    try {
+      turns = parseTranscriptTurns(e.transcript_path);
+    } catch {
+      // ignore parse errors
+    }
+    const firstUser = turns.find((t) => t.role === 'user')?.text || '';
+    const lastUser = [...turns].reverse().find((t) => t.role === 'user')?.text || '';
+    return {
+      conversation_id: e.conversation_id,
+      updated_at: e.updated_at,
+      turn_count: turns.length,
+      first_request_preview: firstUser.slice(0, 120),
+      latest_request_preview: lastUser.slice(0, 120),
+    };
+  });
+  return okJson({ sessions });
+}
+
+async function toolReadAntigravitySession(args) {
+  const sessions = getAntigravitySessionEntries();
+  if (sessions.length === 0) {
+    throw new Error('No Antigravity sessions found');
+  }
+
+  let target;
+  if (args.conversation_id) {
+    const id = String(args.conversation_id).trim();
+    if (!/^[a-zA-Z0-9_-]+$/.test(id)) {
+      throw new Error('Invalid conversation_id format');
+    }
+    target = sessions.find((s) => s.conversation_id === id);
+    if (!target) {
+      throw new Error(`Antigravity session not found: ${id}`);
+    }
+  } else {
+    target = sessions[0];
+  }
+
+  const maxTurns = Math.min(Math.max(Number(args.max_turns ?? 16), 1), 60);
+  const allTurns = parseTranscriptTurns(target.transcript_path);
+  const recentTurns = allTurns.slice(-maxTurns).map((t) => ({
+    role: t.role,
+    created_at: t.created_at,
+    text: truncateText(t.text, 2000),
+  }));
+
+  return okJson({
+    conversation_id: target.conversation_id,
+    updated_at: target.updated_at,
+    total_turns: allTurns.length,
+    returned_turns: recentTurns.length,
+    turns: recentTurns,
+  });
+}
+
 export const TOOLS = [
   {
     name: 'list_projects',
@@ -460,6 +590,39 @@ export const TOOLS = [
       additionalProperties: false,
     },
     handler: toolWritePlanFile,
+  },
+  {
+    name: 'list_antigravity_sessions',
+    description:
+      'List recent Antigravity.app conversation sessions (ID, updated time, and sanitized request previews) so Gemini can locate the active Antigravity context.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        limit: { type: 'integer', description: 'Max sessions to return (default 10, max 30)' },
+      },
+      additionalProperties: false,
+    },
+    handler: toolListAntigravitySessions,
+  },
+  {
+    name: 'read_antigravity_session',
+    description:
+      'Read sanitized user and assistant messages from an Antigravity.app conversation (omits raw tool logs and thinking). If conversation_id is omitted, reads the most recently updated session.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        conversation_id: {
+          type: 'string',
+          description: 'Antigravity conversation ID (optional; defaults to the latest session)',
+        },
+        max_turns: {
+          type: 'integer',
+          description: 'Number of most recent user/assistant messages to return (default 16, max 60)',
+        },
+      },
+      additionalProperties: false,
+    },
+    handler: toolReadAntigravitySession,
   },
 ];
 

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -77,6 +78,11 @@ export const config = {
   publicBaseUrl: (process.env.PUBLIC_BASE_URL || '').replace(/\/+$/, ''),
   allowedRoots: parseAllowedRoots(process.env.ALLOWED_ROOTS),
   allowedTestPrefixes: parseList(process.env.ALLOWED_TEST_PREFIXES),
+  allowAntigravitySessions: process.env.ALLOW_ANTIGRAVITY_SESSIONS !== 'false',
+  antigravityBrainDir: path.resolve(
+    process.env.ANTIGRAVITY_BRAIN_DIR ||
+      path.join(os.homedir(), '.gemini', 'antigravity', 'brain')
+  ),
   authSecret: ensureAuthSecret(),
   allowUnauthenticated: process.env.ALLOW_UNAUTHENTICATED === 'true',
   cmdTimeoutSec: Number(process.env.CMD_TIMEOUT_SEC || 180),

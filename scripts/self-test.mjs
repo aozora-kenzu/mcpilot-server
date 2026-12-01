@@ -137,18 +137,27 @@ try {
   console.log('[PASS] MCP initialize');
 
   const list = await mcpCall('tools/list', {}, 2);
-  assert.equal(list.result.tools.length, 8);
-  console.log('[PASS] MCP tools/list (8 tools)');
+  assert.equal(list.result.tools.length, 10);
+  console.log('[PASS] MCP tools/list (10 tools)');
 
   const projectsRes = await mcpCall('tools/call', { name: 'list_projects', arguments: {} }, 3);
   const parsedProjects = JSON.parse(projectsRes.result.content[0].text);
   assert.ok(parsedProjects.projects.some((p) => p.name === 'antigravity-gemini-mcp'));
   console.log('[PASS] MCP tool list_projects');
 
+  const sessionsRes = await mcpCall(
+    'tools/call',
+    { name: 'list_antigravity_sessions', arguments: { limit: 3 } },
+    4
+  );
+  const parsedSessions = JSON.parse(sessionsRes.result.content[0].text);
+  assert.ok(Array.isArray(parsedSessions.sessions));
+  console.log('[PASS] MCP tool list_antigravity_sessions:', parsedSessions.sessions.length, 'found');
+
   const blockedRes = await mcpCall(
     'tools/call',
     { name: 'read_file', arguments: { path: '/etc/passwd' } },
-    4
+    5
   );
   assert.equal(blockedRes.result.isError, true);
   assert.ok(blockedRes.result.content[0].text.includes('Access denied'));

@@ -22,9 +22,10 @@ When building software with Antigravity, spending Antigravity tokens on initial 
   - OAuth 2.1 with PKCE (`S256`), Discovery (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`), Dynamic Client Registration (`/oauth/register`)
   - Handles long OAuth `state` parameters (>2,000 chars) without truncation
   - Also supports static Bearer token (`Authorization: Bearer <AUTH_SECRET>`)
-- **8 focused planning & QA tools**:
+- **10 focused planning, context & QA tools**:
   - Exploration & planning: `list_projects`, `list_files`, `read_file`, `search_code`, `write_plan_file` (`.md`/`.txt` only)
   - Review & testing: `git_status`, `git_diff`, `run_tests`
+  - Antigravity context sharing: `list_antigravity_sessions`, `read_antigravity_session` (sanitized user/assistant turns only, no raw tool logs)
 
 ## Quick Start
 
@@ -70,13 +71,14 @@ For a **fixed URL** that never changes across restarts, create a Cloudflare Name
    ```
 4. When the OAuth consent page opens, enter the **`AUTH_SECRET`** shown by `npm run status` (or startup logs) and approve.
 
-### 5. Install the Antigravity Skill (`gemini-collab`, optional)
+### 5. Install the Antigravity Skills (`gemini-collab` & `/relay`, optional)
 
-Copy the bundled skill so you can simply ask Antigravity.app to *"collaborate with Gemini to build X"*:
+Copy the bundled skills so you can run `/relay`, `/relay <task>`, `/relay review`, `/relay apply`, or ask Antigravity.app to *"collaborate with Gemini"*:
 
 ```bash
-mkdir -p ~/.agents/skills/gemini-collab
+mkdir -p ~/.agents/skills/gemini-collab ~/.agents/skills/relay
 cp skill/gemini-collab/SKILL.md ~/.agents/skills/gemini-collab/SKILL.md
+cp skill/relay/SKILL.md ~/.agents/skills/relay/SKILL.md
 ```
 
 ## Security Notes
