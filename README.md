@@ -1,18 +1,18 @@
 # antigravity-gemini-mcp
 
+[日本語版 README はこちら (Japanese Guide)](./README.ja.md)
+
 > **Disclaimer:** Unofficial community tool. Not affiliated with, endorsed by, or sponsored by Google.
 
-A zero-dependency local **Model Context Protocol (MCP)** server (Streamable HTTP + OAuth 2.1) designed for connecting **Gemini (Web / Mobile / Antigravity.app built-in browser)** to your local workspace so you can offload **planning, code review, and test verification** to Gemini while keeping **implementation in Antigravity.app**.
+A zero-dependency local **Model Context Protocol (MCP)** server (Streamable HTTP + OAuth 2.1) that connects **Gemini (Web / Mobile / Antigravity.app built-in browser)** to your local workspace so you can offload **planning, code review, and test verification** to Gemini (separate quota) while keeping **implementation in Antigravity.app**.
 
 ---
 
-## Why?
+## Workflow at a Glance
 
-When building software with Antigravity, spending Antigravity tokens on initial architecture exploration, planning, and repeated test-log inspection burns quota quickly. With this bridge:
-
-1. **Plan in Gemini** (reads local code via MCP and writes `PLAN.md`)
-2. **Implement in Antigravity.app** ("Implement according to `PLAN.md`")
-3. **Review & Test in Gemini** (inspects `git_diff` and runs `run_tests` locally)
+1. **Plan in Gemini** — Gemini reads your local repo (and even your current Antigravity conversation context via `read_antigravity_session`) and writes `.gemini-collab/PLAN.md`.
+2. **Implement in Antigravity.app** — Antigravity implements directly from `PLAN.md` without burning tokens on broad exploration.
+3. **Review & Test in Gemini** — Gemini inspects `git_diff`, runs `run_tests`, and writes `.gemini-collab/REVIEW.md`.
 
 ## Features
 
@@ -20,60 +20,90 @@ When building software with Antigravity, spending Antigravity tokens on initial 
 - **Gemini Custom MCP ready**:
   - Streamable HTTP (`/mcp`)
   - OAuth 2.1 with PKCE (`S256`), Discovery (`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`), Dynamic Client Registration (`/oauth/register`)
-  - Handles long OAuth `state` parameters (>2,000 chars) without truncation
+  - Preserves long OAuth `state` parameters (>2,000 chars)
   - Also supports static Bearer token (`Authorization: Bearer <AUTH_SECRET>`)
-- **10 focused planning, context & QA tools**:
+- **10 safe planning, context & QA tools** (source code files are never edited by Gemini):
   - Exploration & planning: `list_projects`, `list_files`, `read_file`, `search_code`, `write_plan_file` (`.md`/`.txt` only)
   - Review & testing: `git_status`, `git_diff`, `run_tests`
-  - Antigravity context sharing: `list_antigravity_sessions`, `read_antigravity_session` (sanitized user/assistant turns only, no raw tool logs)
+  - Antigravity context sharing: `list_antigravity_sessions`, `read_antigravity_session` (sanitized user/assistant turns only)
 
-## Quick Start
+---
 
-### 1. Configure (optional)
+## Step-by-Step Setup
+
+### Option 0 — Zero-Effort Setup (Let Antigravity Do Everything)
+
+Paste this prompt into Antigravity (or your coding agent):
+
+```text
+Clone <this-repo-url> into my projects folder, configure .env with ALLOWED_ROOTS set to my projects parent directory, install the skills (/gemini, /relay, gemini-collab) into ~/.agents/skills/, start the daemon (`npm run daemon:install` on macOS or `npm run tunnel`), and open https://gemini.google.com/customize/connectors in my regular browser while showing me the Public MCP URL and AUTH_SECRET to paste.
+```
+
+### Prerequisites
+
+- **Node.js 20+**
+- **cloudflared** (for HTTPS tunnel): `brew install cloudflared` on macOS (or install from Cloudflare)
+
+### 1. Clone & Configure
 
 ```bash
+git clone <your-repo-url> antigravity-gemini-mcp
+cd antigravity-gemini-mcp
 cp .env.example .env
 ```
 
-Edit `.env` and set `ALLOWED_ROOTS` to the parent directory of your projects (comma-separated). If omitted, it defaults to the parent directory of this repo.
+Edit `.env` and set `ALLOWED_ROOTS` to the parent directory of your projects (comma-separated).
 
-### 2. Run with Cloudflare Quick Tunnel (macOS / Linux)
+### 2. Start the Server + HTTPS Tunnel
 
-Requires `node` (>= 20) and `cloudflared` (`brew install cloudflared`).
+**Option A — Auto-start on login (macOS LaunchAgent, recommended):**
+
+```bash
+npm run daemon:install   # starts background server + Cloudflare Quick Tunnel
+npm run status           # prints Public MCP URL and AUTH_SECRET
+```
+
+**Option B — Foreground run (macOS / Linux):**
 
 ```bash
 npm run tunnel
 ```
 
-Or run the server directly (any OS, including Windows) and expose `http://127.0.0.1:8787` with your preferred HTTPS tunnel:
+**Option C — Server only (any OS, including Windows):**
 
 ```bash
 npm start
+# Then expose http://127.0.0.1:8787 over HTTPS with your preferred tunnel
 ```
 
-### 3. Auto-start on login (macOS LaunchAgent)
+Note the two values shown by `npm run status` (or startup logs):
+- **Public MCP URL**: `https://<random-host>.trycloudflare.com/mcp`
+- **AUTH_SECRET**: auto-generated and saved in `.state/auth_secret`
 
-```bash
-npm run daemon:install   # installs & starts background service + tunnel
-npm run status           # shows Public MCP URL and AUTH_SECRET
-npm run daemon:uninstall # stops & removes background service
+### 3. Register in Gemini (Important: Use a Regular Browser First!)
+
+> **Important:** Do the **first-time registration** in a regular browser (Chrome / Safari / Edge) rather than Antigravity.app's built-in browser. Inside an embedded WebView, Google's account-linking iframe can fail with a `401` due to third-party cookie restrictions. Once registered in Chrome, it syncs automatically to your Google account and immediately works inside Antigravity.app's built-in browser!
+
+1. Open **`https://gemini.google.com/customize/connectors`** in your regular browser.
+   - Make sure you are signed in with the **same Google account** you use in Antigravity.app's built-in browser.
+2. Click **`+ Custom`** (Japanese UI: **`+ カスタム`**).
+3. Enter your **Public MCP URL** (`https://.../mcp`).
+   - Leave **Client ID** and **Client Secret** **blank** (handled automatically via Dynamic Client Registration).
+4. Click **Next** and accept Gemini's custom connector confirmation.
+5. On the `antigravity-gemini-mcp` authorization page, paste your **`AUTH_SECRET`** and approve.
+6. Confirm **`Antigravity Gemini Mcp`** appears under **Custom apps**.
+
+### 4. Verify in Gemini (Built-in Browser or Web)
+
+Reload Gemini (if already open in Antigravity.app's built-in browser), open a new chat, and run:
+
+```text
+@Antigravity Gemini Mcp list_projects
 ```
 
-For a **fixed URL** that never changes across restarts, create a Cloudflare Named Tunnel and set `CLOUDFLARED_TUNNEL_TOKEN` (and `PUBLIC_BASE_URL`) in `.env`.
+If Gemini lists your local project folders, you are connected!
 
-### 4. Connect in Gemini
-
-1. Open [gemini.google.com](https://gemini.google.com) (or Antigravity.app's built-in browser).
-2. Go to **Settings → Connected Apps → Add a custom app**.
-3. Enter your tunnel's MCP URL:
-   ```text
-   https://<your-tunnel-host>/mcp
-   ```
-4. When the OAuth consent page opens, enter the **`AUTH_SECRET`** shown by `npm run status` (or startup logs) and approve.
-
-### 5. Install the Antigravity Skills (`gemini-collab`, `/relay`, `/gemini`, optional)
-
-Copy the bundled skills so you can run `/relay` or `/gemini` (both share the same workflow: `<task>`, `review`, `apply`, or clipboard relay):
+### 5. Install Antigravity Skills (`/relay`, `/gemini`, `gemini-collab`)
 
 ```bash
 mkdir -p ~/.agents/skills/gemini-collab ~/.agents/skills/relay ~/.agents/skills/gemini
@@ -82,12 +112,30 @@ cp skill/relay/SKILL.md ~/.agents/skills/relay/SKILL.md
 cp skill/gemini/SKILL.md ~/.agents/skills/gemini/SKILL.md
 ```
 
+Now in Antigravity.app chat you can use:
+- `/gemini <task>` or `/relay <task>` — Full plan → implement → test relay
+- Copy any error log / spec and run `/gemini` or `/relay` — Relays clipboard content to Gemini
+- `/gemini review` or `/relay review` — Asks Gemini to inspect `git_diff` and run `run_tests`
+- `/gemini apply` or `/relay apply` — Implements the latest `PLAN.md` / `REVIEW.md` in Antigravity.app
+
+---
+
+## Troubleshooting
+
+- **Google shows `401` during account linking in Antigravity's built-in browser**:
+  Complete the initial connector registration in Chrome/Safari instead, then reload the built-in browser.
+- **Registered in Chrome, but not visible in Antigravity's built-in browser**:
+  Verify both browsers are signed into the **exact same Google account** (bottom-left profile icon in Gemini).
+- **Quick Tunnel URL changes after reboot**:
+  Run `npm run status` to check the new URL, or set up a free **Cloudflare Named Tunnel** and put `CLOUDFLARED_TUNNEL_TOKEN` + `PUBLIC_BASE_URL` in `.env` for a permanent URL.
+
 ## Security Notes
 
 - **Directory Sandboxing**: All file and git operations resolve symlinks and reject any path outside `ALLOWED_ROOTS`.
 - **Plan File Guard**: `write_plan_file` only allows `.md` and `.txt` files.
-- **Command Execution (`run_tests`)**: `run_tests` runs shell commands inside `ALLOWED_ROOTS`. Keep `AUTH_SECRET` private, avoid connecting untrusted repositories (prompt injection risk), and optionally restrict allowed commands via `ALLOWED_TEST_PREFIXES` in `.env` (e.g. `ALLOWED_TEST_PREFIXES=npm,pnpm,pytest,go,cargo,node`).
-- **Local State**: `.env`, `.state/auth_secret`, and `.state/oauth_store.json` are gitignored. Never commit them.
+- **Command Execution (`run_tests`)**: Runs shell commands inside `ALLOWED_ROOTS`. Keep `AUTH_SECRET` private, avoid untrusted repositories (prompt injection risk), and optionally restrict commands with `ALLOWED_TEST_PREFIXES` in `.env`.
+- **Antigravity Transcripts**: `read_antigravity_session` extracts only sanitized user/assistant messages (omitting raw tool outputs and thinking). Set `ALLOW_ANTIGRAVITY_SESSIONS=false` in `.env` to disable it.
+- **Local Secrets**: `.env`, `.state/auth_secret`, and `.state/oauth_store.json` are gitignored. Never commit them.
 
 ## Self-Test
 
