@@ -1,0 +1,18 @@
+{
+  "name": "antigravity-gemini-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-dependency local MCP server (Streamable HTTP + OAuth 2.1) connecting Gemini (Web/Mobile/Built-in Browser) with Antigravity.app for planning, code review, and test verification.",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "tunnel": "./scripts/start-with-tunnel.sh",
+    "status": "./scripts/status.sh",
+    "daemon:install": "./scripts/install-macos-daemon.sh",
+    "daemon:uninstall": "./scripts/uninstall-macos-daemon.sh",
+    "test": "node scripts/self-test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
