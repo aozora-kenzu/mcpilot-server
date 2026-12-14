@@ -133,7 +133,7 @@ try {
   };
 
   const init = await mcpCall('initialize', { protocolVersion: '2025-03-26' }, 1);
-  assert.equal(init.result.serverInfo.name, 'antigravity-gemini-mcp');
+  assert.equal(init.result.serverInfo.name, 'mcpilot-server');
   console.log('[PASS] MCP initialize');
 
   const list = await mcpCall('tools/list', {}, 2);
@@ -142,7 +142,7 @@ try {
 
   const projectsRes = await mcpCall('tools/call', { name: 'list_projects', arguments: {} }, 3);
   const parsedProjects = JSON.parse(projectsRes.result.content[0].text);
-  assert.ok(parsedProjects.projects.some((p) => p.name === 'antigravity-gemini-mcp'));
+  assert.ok(parsedProjects.projects.some((p) => p.name === path.basename(ROOT)));
   console.log('[PASS] MCP tool list_projects');
 
   const sessionsRes = await mcpCall(

@@ -14,7 +14,7 @@ import {
 import { TOOL_MAP, TOOLS } from './tools.mjs';
 
 const SERVER_INFO = {
-  name: 'antigravity-gemini-mcp',
+  name: 'mcpilot-server',
   version: '0.1.0',
 };
 const DEFAULT_PROTOCOL_VERSION = '2025-03-26';
@@ -336,7 +336,7 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(config.port, config.host, () => {
   console.log('======================================================');
-  console.log(' antigravity-gemini-mcp started');
+  console.log(' mcpilot-server started');
   console.log(` Local MCP URL : http://${config.host}:${config.port}/mcp`);
   console.log(` Health Check  : http://${config.host}:${config.port}/health`);
   console.log(` Allowed Roots : ${config.allowedRoots.join(', ')}`);

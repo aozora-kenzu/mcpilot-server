@@ -164,28 +164,28 @@ export function renderAuthorizePage(params, errorMessage = '') {
     .join('\n');
 
   return `<!doctype html>
-<html lang="ja">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Authorize antigravity-gemini-mcp</title>
+  <title>Authorize mcpilot-server</title>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #0f172a; color: #e2e8f0; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 28px; width: 100%; max-width: 440px; box-shadow: 0 20px 50px rgba(0,0,0,0.4); }
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #0d1117; color: #e6edf3; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
+    .card { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 28px; width: 100%; max-width: 440px; box-shadow: 0 20px 50px rgba(0,0,0,0.45); }
     h1 { font-size: 1.25rem; margin: 0 0 8px; }
-    p { font-size: 0.9rem; color: #94a3b8; line-height: 1.5; }
-    .meta { background: #0f172a; border-radius: 8px; padding: 12px; font-size: 0.82rem; margin: 14px 0; word-break: break-all; }
+    p { font-size: 0.9rem; color: #8b949e; line-height: 1.5; }
+    .meta { background: #0d1117; border: 1px solid #21262d; border-radius: 8px; padding: 12px; font-size: 0.82rem; margin: 14px 0; word-break: break-all; }
     label { display: block; font-size: 0.85rem; margin-bottom: 6px; font-weight: 600; }
-    input[type="password"] { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-size: 0.95rem; }
-    button { margin-top: 16px; width: 100%; padding: 11px; border: none; border-radius: 8px; background: #3b82f6; color: white; font-weight: 600; font-size: 0.95rem; cursor: pointer; }
-    button:hover { background: #2563eb; }
-    .err { color: #fca5a5; background: #450a0a; border: 1px solid #991b1b; padding: 10px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 12px; }
+    input[type="password"] { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid #30363d; background: #0d1117; color: #f0f6fc; font-size: 0.95rem; }
+    button { margin-top: 16px; width: 100%; padding: 11px; border: none; border-radius: 8px; background: #238636; color: white; font-weight: 600; font-size: 0.95rem; cursor: pointer; }
+    button:hover { background: #2ea043; }
+    .err { color: #ffa198; background: #490202; border: 1px solid #f85149; padding: 10px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 12px; }
   </style>
 </head>
 <body>
   <div class="card">
-    <h1>antigravity-gemini-mcp 認可</h1>
-    <p>Gemini からローカルのプロジェクト閲覧・計画書出力・テスト実行を許可します。</p>
+    <h1>Authorize mcpilot-server</h1>
+    <p>Allow this MCP client to access configured local project roots and run tools on your machine.</p>
     <div class="meta">
       <div><strong>Client ID:</strong> ${escapeHtml(params.client_id || '(unspecified)')}</div>
       <div><strong>Redirect URI:</strong> ${escapeHtml(params.redirect_uri || '(unspecified)')}</div>
@@ -194,9 +194,9 @@ export function renderAuthorizePage(params, errorMessage = '') {
     ${errorMessage ? `<div class="err">${escapeHtml(errorMessage)}</div>` : ''}
     <form method="POST" action="/oauth/authorize">
       ${hiddenInputs}
-      <label for="passphrase">AUTH_SECRET（起動ログに表示されたシークレット）</label>
-      <input id="passphrase" name="passphrase" type="password" required autofocus placeholder="AUTH_SECRET を入力" />
-      <button type="submit">許可して接続する</button>
+      <label for="passphrase">AUTH_SECRET (from MCPilotUI Copy AUTH)</label>
+      <input id="passphrase" name="passphrase" type="password" required autofocus placeholder="Enter AUTH_SECRET" />
+      <button type="submit">Authorize &amp; Connect</button>
     </form>
   </div>
 </body>
@@ -205,10 +205,10 @@ export function renderAuthorizePage(params, errorMessage = '') {
 
 export function issueAuthorizationCode(params) {
   if (!safeEqual(params.passphrase || '', config.authSecret)) {
-    return { ok: false, error: 'AUTH_SECRET が一致しません。' };
+    return { ok: false, error: 'Invalid AUTH_SECRET.' };
   }
   if (!params.redirect_uri) {
-    return { ok: false, error: 'redirect_uri が指定されていません。' };
+    return { ok: false, error: 'redirect_uri is required.' };
   }
 
   const code = crypto.randomBytes(24).toString('base64url');
@@ -255,8 +255,8 @@ export function exchangeToken(params) {
       }
     }
 
-    const accessToken = `agymcp_${crypto.randomBytes(32).toString('base64url')}`;
-    const refreshToken = `agymcp_r_${crypto.randomBytes(32).toString('base64url')}`;
+    const accessToken = `mcpilot_${crypto.randomBytes(32).toString('base64url')}`;
+    const refreshToken = `mcpilot_r_${crypto.randomBytes(32).toString('base64url')}`;
     const expiresAt = Date.now() + ACCESS_TOKEN_TTL_SEC * 1000;
 
     store.accessTokens[accessToken] = {
@@ -288,7 +288,7 @@ export function exchangeToken(params) {
     if (!rec) {
       return { status: 400, body: { error: 'invalid_grant', error_description: 'Invalid refresh_token' } };
     }
-    const accessToken = `agymcp_${crypto.randomBytes(32).toString('base64url')}`;
+    const accessToken = `mcpilot_${crypto.randomBytes(32).toString('base64url')}`;
     store.accessTokens[accessToken] = {
       clientId: rec.clientId,
       scope: rec.scope,

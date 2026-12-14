@@ -1,9 +1,9 @@
 {
-  "name": "antigravity-gemini-mcp",
+  "name": "mcpilot-server",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Zero-dependency local MCP server (Streamable HTTP + OAuth 2.1) connecting Gemini (Web/Mobile/Built-in Browser) with Antigravity.app for planning, code review, and test verification.",
+  "description": "Zero-dependency local MCP server (Streamable HTTP + OAuth 2.1) managed by MCPilotUI.",
   "scripts": {
     "start": "node src/server.mjs",
     "tunnel": "./scripts/start-with-tunnel.sh",
